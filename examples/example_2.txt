@@ -1,0 +1,5 @@
+Artificial intelligence is transforming the healthcare industry.
+Machine learning models can help doctors detect diseases earlier.
+AI systems can analyze medical images and identify potential abnormalities.
+However, human doctors remain responsible for final medical decisions.
+Data privacy and model reliability remain important challenges.
