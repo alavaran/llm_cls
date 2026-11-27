@@ -1,0 +1,1 @@
+How does cloud storage work? Where are my files physically stored, and how can I access them from different devices?
