@@ -1,97 +1,98 @@
-# LLM Pipeline — Intelligent Text Processing
 
-A modular Python application for intelligent text processing using Large Language Models (LLMs). The project demonstrates structured LLM outputs, Pydantic validation, request classification, prompt-based routing, and error handling.
+# LLM Processing Pipeline
 
-## Overview
+A modular Python application for intelligent text processing using Large Language Models (LLMs).
 
-The project implements two independent text-processing workflows:
+The project demonstrates structured text analysis, request classification, response generation, multi-step LLM workflows, Pydantic validation, retry mechanisms, and automated testing.
 
-**1. Text Analysis Pipeline**
-- Generates concise text summaries.
-- Classifies text into predefined categories.
-- Determines sentiment.
-- Extracts key points.
-- Produces structured JSON output.
+## Features
 
-**2. Request Classification & Routing**
-- Classifies incoming user requests.
-- Identifies request intent.
-- Routes requests to category-specific prompts.
-- Generates contextual responses.
-
-## Architecture
-
-```text
-llm/
-├── examples/                   # Input text examples
-├── reports/                    # Prompt comparison report
-├── classifier.py               # Request classification
-├── experiment.py               # Prompt experiments
-├── llm_client.py               # LLM API client
-├── main.py                     # Application entry point
-├── prompts.py                  # System and user prompts
-├── request_pipeline.py         # Request processing pipeline
-├── request_runner.py           # Batch request processing
-├── response_generator.py       # Response generation
-├── router.py                   # Prompt routing
-├── schemas.py                  # Pydantic data models
-├── test_classifier.py          # Classification tests
-├── test_request_pipeline.py    # Pipeline tests
-├── test_routing.py             # Routing tests
-├── test_schema.py              # Schema tests
-├── test_validation.py          # Validation tests
-├── requirements.txt            # Dependencies
-└── .env.example                # Environment variables template
-```
+- **Text Analysis** — generates structured summaries, categories, sentiment, key points, and final answers.
+- **Request Classification & Routing** — identifies request categories and generates context-aware responses.
+- **Multi-step LLM Chain** — extracts meaning, classifies requests, builds structured data, generates answers, and performs self-checking.
+- **Demo Mode** — processes predefined scenarios and saves results as JSON.
+- **Reliability** — API retries, fallback prompts, response validation, and error handling.
+- **Testing** — automated pytest suite with mocked LLM responses.
 
 ## Tech Stack
 
-- **Python 3.14**
-- **DeepSeek API**
-- **OpenAI Python SDK**
-- **Pydantic v2**
-- **python-dotenv**
-- **pytest**
-- **JSON**
+- Python 3.14
+- OpenAI Python SDK
+- DeepSeek API
+- Pydantic
+- python-dotenv
+- pytest
 
-## Getting Started
+## Project Structure
 
-### 1. Clone the repository
+```text
+llm/
+├── chain/
+│   ├── meaning_extractor.py
+│   ├── chain_classifier.py
+│   ├── structured_builder.py
+│   ├── answer_generator.py
+│   ├── self_checker.py
+│   ├── pipeline.py
+│   └── schemas.py
+├── examples/
+│   ├── text_analysis/
+│   ├── requests/
+│   └── chain/
+├── tests/
+├── outputs/
+├── llm_client.py
+├── llm_recovery.py
+├── classifier.py
+├── router.py
+├── response_generator.py
+├── request_pipeline.py
+├── demo_runner.py
+├── prompts.py
+├── schemas.py
+├── main.py
+├── requirements.txt
+├── requirements-dev.txt
+├── .env.example
+└── README.md
+```
+
+## Installation
+
+Clone the repository:
 
 ```bash
 git clone https://github.com/alavaran/llm_cls.git
 cd llm_cls
 ```
 
-### 2. Create a virtual environment
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it:
-
-Windows PowerShell:
+Activate it on Windows PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
 ```
 
-Linux / macOS:
+Install dependencies:
 
 ```bash
-source .venv/bin/activate
+pip install -r requirements-dev.txt
 ```
 
-### 3. Install dependencies
+## Configuration
 
-```bash
-pip install -r requirements.txt
+Create your `.env` file using the example:
+
+```powershell
+Copy-Item .env.example .env
 ```
 
-### 4. Configure environment variables
-
-Create a `.env` file in the project root based on `.env.example`.
+Open `.env` and configure your API credentials:
 
 ```env
 DEEPSEEK_API_KEY=your_api_key_here
@@ -99,81 +100,80 @@ DEEPSEEK_BASE_URL=https://api.deepseek.com
 DEEPSEEK_MODEL=deepseek-flash
 ```
 
-Replace `your_api_key_here` with your actual API key.
+Never commit your real API key.
 
-**Never commit your `.env` file or expose API keys in the repository.**
+## Usage
 
-### 5. Run the application
+Start the application:
 
 ```bash
 python main.py
 ```
 
-The application provides an interactive menu:
+Available modes:
 
-- `1` — Run text analysis pipeline.
-- `2` — Run request classification and response generation.
-- `0` — Exit.
+| Option | Description |
+|---|---|
+| 1 | Text Analysis |
+| 2 | Request Classification & Routing |
+| 3 | Multi-step LLM Chain |
+| 4 | Run Demo Scenarios |
+| 0 | Exit |
 
-## Example
+## Demo Scenarios
 
-Input:
+The project includes predefined text inputs covering:
 
-```text
-How does cloud storage work?
-```
+- Cloud storage
+- Cybersecurity
+- E-commerce recommendation systems
+- Inflation and monetary policy
+- Sleep research
+- Customer support requests
+- Customer complaints and feedback
+- Sales inquiries
 
-Expected classification:
-
-```json
-{
-    "category": "general_question",
-    "intent": "explain_cloud_storage"
-}
-```
-
-The request is then routed to the corresponding response-generation prompt.
-
-## Validation & Testing
-
-Pydantic models enforce structured output requirements:
-
-- Required fields.
-- Allowed category and sentiment values.
-- Correct data types.
-- Exactly three key points.
-- Rejection of unexpected fields.
-
-Run tests:
+Run the demo directly:
 
 ```bash
-python -m pytest -v
+python demo_runner.py
 ```
 
-## Key Engineering Concepts
+Generated JSON results are saved in the `outputs/` directory.
 
-This project explores several practical LLM engineering concepts:
+## Testing
 
-- Prompt engineering and prompt comparison.
-- Structured output generation.
-- Pydantic-based schema validation.
-- LLM-based request classification.
-- Intent detection.
-- Prompt-based routing.
-- Modular pipeline architecture.
-- API integration.
-- Automated testing.
+Run the automated test suite:
 
-## Future Improvements
+```bash
+pytest -v
+```
 
-- More robust retry mechanisms.
-- Improved API error handling.
-- Logging instead of console output.
-- Mock-based testing of LLM failures.
-- Semantic validation of generated responses.
-- RAG integration.
-- Agent-based workflows.
+Tests cover:
 
-## Project Status
+- Pydantic schema validation
+- Text processing pipeline
+- Request classification and routing
+- Multi-step chain stages
+- API retry behavior
+- Fallback prompt generation
 
-Educational project developed as part of a practical AI Engineering learning roadmap.
+The tests use mocked LLM responses and do not require live API calls.
+
+## Reliability
+
+The application includes:
+
+- Exponential backoff for temporary API errors
+- Retry handling for empty responses
+- Maximum response length protection
+- JSON parsing and Pydantic validation
+- Fallback prompts after invalid LLM output
+- Multi-step answer self-checking
+
+## Limitations
+
+This is an educational mini-product designed to demonstrate LLM application architecture.
+
+It is not a production-ready service. Output quality depends on the underlying model, prompts, and input data. Self-checking is model-based and does not guarantee factual correctness.
+

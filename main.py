@@ -1,21 +1,27 @@
 
 import json
+import logging
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-
+from demo_runner import run_demo
 from pydantic import ValidationError
 
 from llm_client import LLMClient
 from prompts import STRUCTURED_SYSTEM_PROMPT, build_user_prompt
 from schemas import TextAnalysis
 from request_pipeline import process_request
+from chain.pipeline import process_chain
+from llm_recovery import build_fallback_prompt
 
+
+logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
 EXAMPLES_DIR = BASE_DIR / "examples"
 OUTPUT_DIR = BASE_DIR / "outputs"
 REQUEST_OUTPUT_DIR = OUTPUT_DIR / "requests"
+CHAIN_OUTPUT_DIR = OUTPUT_DIR / "chain"
 
 
 # =========================
@@ -23,43 +29,64 @@ REQUEST_OUTPUT_DIR = OUTPUT_DIR / "requests"
 # =========================
 
 def process_text(
-    llm: LLMClient,
+    llm,
     text: str,
     max_retries: int = 2,
 ) -> TextAnalysis | None:
 
+    if not text or not text.strip():
+        logger.error("Input text is empty.")
+        return None
+
     user_prompt = build_user_prompt(text)
 
     for attempt in range(max_retries + 1):
-        response = llm.generate(
-            system_prompt=STRUCTURED_SYSTEM_PROMPT,
-            user_prompt=user_prompt,
+        logger.info(
+            "Processing text. Attempt %s/%s",
+            attempt + 1,
+            max_retries + 1,
         )
 
-        if not response or not response.strip():
-            print("Error: LLM returned an empty response.")
-            continue
+        raw_response = llm.generate(
+            STRUCTURED_SYSTEM_PROMPT,
+            user_prompt,
+        )
+
+        if raw_response is None:
+            logger.error("LLM returned no response.")
+            return None
 
         try:
-            data = json.loads(response)
+            data = json.loads(raw_response)
             result = TextAnalysis.model_validate(data)
+
+            logger.info("Text analysis completed successfully.")
             return result
 
-        except json.JSONDecodeError as e:
-            print(f"Invalid JSON (attempt {attempt + 1}): {e}")
+        except json.JSONDecodeError as error:
+            error_message = str(error)
+            logger.warning("Invalid JSON: %s", error_message)
 
-        except ValidationError as e:
-            print(f"Schema validation failed (attempt {attempt + 1}):\n{e}")
+        except ValidationError as error:
+            error_message = str(error)
+            logger.warning(
+                "Pydantic validation failed: %s",
+                error_message,
+            )
 
         if attempt < max_retries:
-            print("Retrying LLM request...")
+            user_prompt = build_fallback_prompt(
+                original_prompt=user_prompt,
+                error_message=error_message,
+            )
 
-    print("Error: Maximum retry attempts reached.")
+    logger.error("Text processing failed after all attempts.")
     return None
 
 
 def load_examples() -> list[Path]:
-    return sorted(EXAMPLES_DIR.glob("*.txt"))
+    text_analysis_dir = EXAMPLES_DIR / "text_analysis"
+    return sorted(text_analysis_dir.glob("*.txt"))
 
 
 def save_result(result: TextAnalysis, filename: str) -> None:
@@ -163,6 +190,52 @@ def run_day4(llm: LLMClient) -> None:
 
 
 # =========================
+# DAY 5: MULTI-STEP CHAIN
+# =========================
+
+def save_chain_result(result: dict) -> None:
+    CHAIN_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    output_path = CHAIN_OUTPUT_DIR / f"chain_{timestamp}.json"
+
+    output_path.write_text(
+        json.dumps(result, indent=4, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    print(f"\nSaved: {output_path}")
+
+
+def run_day5(llm: LLMClient) -> None:
+    text = input("\nEnter your message: ").strip()
+
+    if not text:
+        print("Error: Message cannot be empty.")
+        return
+
+    print("\nRunning multi-step chain...")
+
+    result = process_chain(llm, text)
+
+    if result is None:
+        print("Chain processing failed.")
+        return
+
+    print("\n========== CHAIN RESULT ==========")
+    print(f"INPUT: {result['input']}")
+    print(f"\nMEANING:\n{json.dumps(result['meaning'], indent=4, ensure_ascii=False)}")
+    print(f"\nCLASSIFICATION:\n{json.dumps(result['classification'], indent=4, ensure_ascii=False)}")
+    print(f"\nSTRUCTURED REQUEST:\n{json.dumps(result['structured_request'], indent=4, ensure_ascii=False)}")
+    print(f"\nFINAL ANSWER:\n{result['final_answer']}")
+    print(f"\nSELF-CHECK APPROVED: {result['approved']}")
+    print(f"SELF-CHECK DETAILS:\n{json.dumps(result['self_check'], indent=4, ensure_ascii=False)}")
+    print("==================================")
+
+    save_chain_result(result)
+
+
+# =========================
 # MAIN MENU
 # =========================
 
@@ -175,6 +248,8 @@ def main():
         print("=" * 45)
         print("1. Text analysis (Day 3)")
         print("2. Request classification & routing (Day 4)")
+        print("3. Multi-step LLM chain (Day 5)")
+        print("4. Run demo scenarios")
         print("0. Exit")
 
         choice = input("\nSelect an option: ").strip()
@@ -184,6 +259,12 @@ def main():
 
         elif choice == "2":
             run_day4(llm)
+
+        elif choice == "3":
+            run_day5(llm)
+
+        elif choice == "4":
+            run_demo()
 
         elif choice == "0":
             print("Exiting pipeline.")

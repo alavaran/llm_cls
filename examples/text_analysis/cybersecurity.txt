@@ -1,0 +1,1 @@
+Phishing attacks remain one of the most common cybersecurity threats. Attackers often send emails that imitate legitimate companies and encourage users to click malicious links or share sensitive information. Security experts recommend using multi-factor authentication, checking sender addresses, and avoiding suspicious attachments.
